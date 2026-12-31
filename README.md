@@ -1,33 +1,82 @@
-# Web Scrape Ethics Check
+# web-scrape-ethics-check
 
-| Detail | Value |
-| --- | --- |
-| Area | developer tool |
-| Entry | `web-scrape-ethics-check` |
-| Input | plain text |
-| Output | terminal findings, optional JSON |
+Review scraping plans for robots, rate limits, and data-use constraints.
 
-![Web Scrape Ethics Check cover](assets/readme-cover.svg)
+It is a small command-line checker with no dependencies. Give it a file of short, plain-language records and it reports the ones that match a known problem.
 
-## What it protects
+## Checks
 
-Web Scrape Ethics Check is meant for quick pull-request checks around developer tooling. It favors explicit rules over a bulky dashboard.
+| Rule | Severity | Problem | Suggested fix |
+| --- | --- | --- | --- |
+| `robots-unknown` | high | Robots policy unknown | Check robots and terms |
+| `no-rate-limit` | medium | Rate limit missing | Set polite crawl rate |
+| `personal-data` | low | Personal data may be scraped | Review privacy basis |
 
-## Policy flow
+## Install
 
-![Workflow diagram](assets/readme-diagram.svg)
-
-## What gets flagged
-
-- `robots-unknown` - robots policy unknown (high); check robots and terms.
-- `no-rate-limit` - rate limit missing (medium); set polite crawl rate.
-- `personal-data` - personal data may be scraped (low); review privacy basis.
-
-## Run the sample
+Requires Python 3.11 or newer.
 
 ```bash
 git clone https://github.com/mertefekurt/web-scrape-ethics-check.git
 cd web-scrape-ethics-check
-python -m pip install -e ".[dev]"
+python -m pip install .
+```
+
+## Example
+
+`examples/sample.txt` contains:
+
+```text
+robots unknown rate_limit none personal_data true
+```
+
+```bash
 web-scrape-ethics-check examples/sample.txt
 ```
+
+```text
+# web-scrape-ethics-check report
+
+risk level: **high**
+score: `9`
+records scanned: `1`
+
+## Findings
+
+- **high** `robots-unknown` in `line:1`: robots policy unknown
+  - recommendation: check robots and terms
+- **medium** `no-rate-limit` in `line:1`: rate limit missing
+  - recommendation: set polite crawl rate
+- **low** `personal-data` in `line:1`: personal data may be scraped
+  - recommendation: review privacy basis
+```
+
+A record that passes every check looks like this:
+
+```text
+robots allowed rate_limit 1/sec personal_data false
+```
+
+## Options
+
+- Input can be plain text (one record per line), CSV, JSON, or JSONL. The format is taken from the file extension; override it with `--format`.
+- `--json` prints JSON instead of Markdown, and `--out FILE` writes the report to a file.
+- `--fail-on low|medium|high` sets the lowest severity that fails the run (default: `high`).
+
+Exit codes: `0` nothing at or above the threshold, `1` unreadable input, `2` findings at or above the threshold.
+
+## Limitations
+
+The rules are regular expressions over text ([rules.py](src/web_scrape_ethics_check/rules.py)). They recognise specific wording and do not parse real configuration or source files, so a clean report only means that none of these phrases appeared.
+
+## Development
+
+```bash
+python -m pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
+## License
+
+[MIT](LICENSE)
